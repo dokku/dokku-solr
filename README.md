@@ -1184,7 +1184,7 @@ dokku solr:reset lollipop --database paintshop
 
 ### Databases and Users
 
-A service runs in a container of its own. Several apps can share one service, and the memory its container uses, by each being linked to a database or user of its own within it, made with the following commands. Every user made in a service can use every database in it.
+A service can hold databases beside its own, made with the following commands. See [sharing a single container](#sharing-a-single-container-between-several-apps) for how to use them to run more than one app on a service.
 
 ### create a database in the Solr service
 
@@ -1227,6 +1227,33 @@ The database name is asked for before anything is deleted, unless --force is giv
 ```shell
 dokku solr:destroy-database lollipop paintshop --force
 ```
+
+### Sharing a single container between several apps
+
+Each service is a single container. Rather than running a container for every app, several apps can be linked to one service, each with a database of its own:
+
+```shell
+# playground, with a database of its own
+dokku solr:create-database lollipop paintshop
+dokku solr:link lollipop playground --database paintshop
+
+# workshop, with a database of its own
+dokku solr:create-database lollipop gallery
+dokku solr:link lollipop workshop --database gallery
+```
+
+Each app is then given a url of its own:
+
+```
+# playground
+SOLR_URL=http://dokku-solr-lollipop:8983/solr/paintshop
+# workshop
+SOLR_URL=http://dokku-solr-lollipop:8983/solr/gallery
+```
+
+This keeps apps out of each other's way, but does not secure them from each other. Solr services do not support users, so every app connects the same way and can use every database in the service.
+
+The apps also share the container itself: its version, its memory, and every `solr:stop`, `solr:restart` and `solr:upgrade`. Pass `--database` to `solr:reset` to empty the database of one app.
 
 ### Service properties
 
